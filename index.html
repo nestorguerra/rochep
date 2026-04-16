@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="manifest.json">
+<title>NSCLC Navigator</title>
+<style>
+/* ---------- Reset & base ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow-x: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  color: #1c1c1e;
+  background: #f2f2f7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { background: none; border: none; cursor: pointer; }
+a { color: #007aff; text-decoration: none; }
+
+/* ---------- Layout wrapper (phone shell) ---------- */
+.app {
+  max-width: 460px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #f2f2f7;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0,0,0,0.04);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0;
+  background: rgba(242, 242, 247, 0.85);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  z-index: 100;
+  padding: 12px 16px 10px;
+  border-bottom: 0.5px solid rgba(60,60,67,0.12);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  color: #007aff;
+  font-size: 17px;
+  font-weight: 400;
+  padding: 4px 8px 4px 0;
+  gap: 2px;
+}
+.back-btn svg { width: 16px; height: 26px; stroke: #007aff; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.back-btn:active { opacity: 0.4; }
+.topbar h1 {
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  flex: 1;
+  letter-spacing: -0.3px;
+}
+.topbar .spacer { width: 60px; }
+.back-btn[hidden] { display: none; }
+
+/* ---------- Progress indicator ---------- */
+.progress-wrap {
+  background: rgba(242,242,247,0.85);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  padding: 4px 16px 10px;
+  border-bottom: 0.5px solid rgba(60,60,67,0.12);
+  position: sticky;
+  top: 52px;
+  z-index: 99;
+}
+.progress {
+  height: 4px;
+  background: rgba(60,60,67,0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #007aff, #5ac8fa);
+  border-radius: 2px;
+  transition: width 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  width: 0%;
+}
+.progress-label {
+  font-size: 12px;
+  color: #8e8e93;
+  margin-top: 4px;
+  letter-spacing: -0.1px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- Screens ---------- */
+.screens { position: relative; }
+.screen {
+  padding: 20px 16px 120px;
+  display: none;
+  animation: fadeSlide 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.screen.active { display: block; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- Hero (Home) ---------- */
+.hero {
+  padding: 8px 4px 18px;
+}
+.hero-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: #007aff;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+.hero-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.05;
+  margin-bottom: 10px;
+}
+.hero-sub {
+  font-size: 15px;
+  color: #6c6c70;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+}
+
+/* ---------- Section label ---------- */
+.section-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 0 4px 8px;
+  margin-top: 24px;
+}
+
+/* ---------- Cards (list group) ---------- */
+.card-group {
+  background: #ffffff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+}
+.card-row {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 14px;
+  border-bottom: 0.5px solid rgba(60,60,67,0.12);
+  cursor: pointer;
+  transition: background 0.15s;
+  width: 100%;
+  text-align: left;
+}
+.card-row:last-child { border-bottom: none; }
+.card-row:active { background: rgba(0,0,0,0.04); }
+.card-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+.card-icon svg { width: 18px; height: 18px; stroke-width: 2; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.card-body { flex: 1; min-width: 0; }
+.card-title { font-size: 16px; font-weight: 500; letter-spacing: -0.2px; }
+.card-desc { font-size: 13px; color: #8e8e93; margin-top: 2px; letter-spacing: -0.1px; }
+.chevron { color: #c7c7cc; flex-shrink: 0; }
+.chevron svg { width: 10px; height: 16px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Form controls ---------- */
+.question {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.sub-question {
+  font-size: 14px;
+  color: #6c6c70;
+  margin-bottom: 18px;
+  line-height: 1.4;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.opt {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+  text-align: left;
+  width: 100%;
+}
+.opt:active { transform: scale(0.98); }
+.opt.selected {
+  border-color: #007aff;
+  background: rgba(0,122,255,0.06);
+}
+.opt-radio {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #c7c7cc;
+  flex-shrink: 0;
+  position: relative;
+  transition: all 0.18s;
+}
+.opt.selected .opt-radio {
+  border-color: #007aff;
+  background: #007aff;
+}
+.opt.selected .opt-radio::after {
+  content: "";
+  position: absolute;
+  width: 8px; height: 4px;
+  border: 2px solid white;
+  border-top: 0; border-right: 0;
+  transform: rotate(-45deg);
+  top: 6px; left: 5px;
+}
+.opt-body { flex: 1; }
+.opt-title { font-size: 16px; font-weight: 500; letter-spacing: -0.2px; }
+.opt-desc { font-size: 13px; color: #8e8e93; margin-top: 3px; line-height: 1.35; }
+
+/* Checkbox variant */
+.opt-check {
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid #c7c7cc;
+  flex-shrink: 0;
+  position: relative;
+  transition: all 0.18s;
+}
+.opt.selected .opt-check {
+  border-color: #007aff;
+  background: #007aff;
+}
+.opt.selected .opt-check::after {
+  content: "";
+  position: absolute;
+  width: 10px; height: 5px;
+  border: 2px solid white;
+  border-top: 0; border-right: 0;
+  transform: rotate(-45deg);
+  top: 5px; left: 4px;
+}
+
+/* ---------- Alerts / info boxes ---------- */
+.info-box {
+  background: rgba(0,122,255,0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #0040a0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.info-box .info-icon {
+  width: 18px; height: 18px;
+  flex-shrink: 0;
+  color: #007aff;
+  margin-top: 1px;
+}
+.info-box .info-icon svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.warn-box {
+  background: rgba(255,149,0,0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #8a4a00;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.warn-box .info-icon { color: #ff9500; }
+
+/* ---------- Result / recommendation card ---------- */
+.result-hero {
+  background: linear-gradient(135deg, #007aff, #5ac8fa);
+  color: white;
+  border-radius: 18px;
+  padding: 22px 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 18px rgba(0,122,255,0.2);
+}
+.result-hero .eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  opacity: 0.85;
+  margin-bottom: 8px;
+}
+.result-hero h2 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+.result-hero .meta {
+  font-size: 14px;
+  margin-top: 8px;
+  opacity: 0.92;
+}
+
+.rec-block {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+}
+.rec-block h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+}
+.rec-block ul { list-style: none; padding: 0; margin: 0; }
+.rec-block li {
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 8px 0;
+  border-bottom: 0.5px solid rgba(60,60,67,0.08);
+  letter-spacing: -0.1px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.rec-block li:last-child { border-bottom: none; }
+.bullet {
+  color: #007aff;
+  font-weight: 700;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.rec-block li em {
+  font-style: normal;
+  background: rgba(0,122,255,0.12);
+  color: #007aff;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-left: 4px;
+  white-space: nowrap;
+  align-self: center;
+}
+.rec-block li .cat1 { background: rgba(52,199,89,0.15); color: #228b41; }
+.rec-block li .cat2b { background: rgba(142,142,147,0.15); color: #6c6c70; }
+.rec-block li .pref { background: rgba(255,149,0,0.15); color: #8a4a00; }
+
+.ref-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f2f2f7;
+  color: #6c6c70;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 20px;
+  margin-top: 10px;
+  margin-right: 6px;
+  letter-spacing: 0.2px;
+}
+.ref-pill svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+
+/* ---------- Summary boxes (side rail) ---------- */
+.summary {
+  background: rgba(0,0,0,0.03);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+.summary h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 8px;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 14px;
+  border-bottom: 0.5px solid rgba(60,60,67,0.08);
+}
+.summary-row:last-child { border-bottom: none; }
+.summary-row .k { color: #8e8e93; }
+.summary-row .v { font-weight: 500; letter-spacing: -0.1px; text-align: right; max-width: 60%; }
+
+/* ---------- Bottom sticky bar ---------- */
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(242,242,247,0.9);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid rgba(60,60,67,0.12);
+  display: flex;
+  gap: 10px;
+  z-index: 100;
+}
+.btn {
+  flex: 1;
+  padding: 15px 18px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: #007aff;
+  color: white;
+}
+.btn-primary:active { background: #0063cc; transform: scale(0.98); }
+.btn-primary:disabled { background: #b4c9e0; color: rgba(255,255,255,0.9); cursor: not-allowed; }
+.btn-secondary {
+  background: rgba(0,122,255,0.12);
+  color: #007aff;
+}
+.btn-secondary:active { background: rgba(0,122,255,0.2); transform: scale(0.98); }
+
+/* Home doesn't need bottom bar */
+.screen[data-screen="home"] ~ .bottom-bar,
+.bottom-bar.hidden { display: none; }
+
+/* ---------- Reference footer ---------- */
+.disclaimer {
+  font-size: 11px;
+  color: #8e8e93;
+  line-height: 1.5;
+  padding: 20px 6px 0;
+  text-align: center;
+  letter-spacing: 0.1px;
+}
+
+/* ---------- Accordion ---------- */
+.accordion {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.acc-head {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  width: 100%;
+  text-align: left;
+}
+.acc-head:active { background: rgba(0,0,0,0.03); }
+.acc-head .arrow {
+  width: 12px; height: 12px;
+  transition: transform 0.3s;
+  color: #c7c7cc;
+}
+.accordion.open .acc-head .arrow { transform: rotate(180deg); }
+.acc-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #3c3c43;
+}
+.accordion.open .acc-body { max-height: 2000px; }
+.acc-body > div { padding: 0 16px 14px; border-top: 0.5px solid rgba(60,60,67,0.08); }
+.acc-body ul { list-style: none; margin-top: 10px; }
+.acc-body ul li { padding: 4px 0 4px 14px; position: relative; }
+.acc-body ul li::before { content: "•"; color: #007aff; position: absolute; left: 0; font-weight: 700; }
+
+/* ---------- Color icon variants ---------- */
+.ic-blue   { background: linear-gradient(135deg, #007aff, #5ac8fa); }
+.ic-green  { background: linear-gradient(135deg, #34c759, #30d158); }
+.ic-orange { background: linear-gradient(135deg, #ff9500, #ffcc00); }
+.ic-purple { background: linear-gradient(135deg, #af52de, #bf5af2); }
+.ic-red    { background: linear-gradient(135deg, #ff3b30, #ff453a); }
+.ic-teal   { background: linear-gradient(135deg, #5ac8fa, #64d2ff); }
+.ic-indigo { background: linear-gradient(135deg, #5856d6, #5e5ce6); }
+.ic-pink   { background: linear-gradient(135deg, #ff2d55, #ff375f); }
+
+/* Safe scroll on mobile */
+.screen::-webkit-scrollbar { display: none; }
+
+/* Reset button area */
+.reset-link {
+  text-align: center;
+  margin-top: 20px;
+  padding-bottom: 8px;
+}
+.reset-link button {
+  color: #ff3b30;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 10px 20px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TOPBAR ============ -->
+  <header class="topbar">
+    <button class="back-btn" id="backBtn" hidden onclick="goBack()">
+      <svg viewBox="0 0 16 26"><path d="M12 3 L4 13 L12 23"/></svg>
+      Atrás
+    </button>
+    <h1 id="topTitle">NSCLC Navigator</h1>
+    <div class="spacer"></div>
+  </header>
+
+  <div class="progress-wrap" id="progressWrap" style="display:none;">
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-label">
+      <span id="progressStep">Paso 1</span>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+
+  <main class="screens" id="screens">
+
+    <!-- ============ HOME ============ -->
+    <section class="screen active" data-screen="home">
+      <div class="hero">
+        <div class="hero-eyebrow">NCCN v3.2023</div>
+        <h1 class="hero-title">Cáncer de pulmón<br>no microcítico</h1>
+        <p class="hero-sub">Asistente clínico paso a paso para diagnóstico, estadificación, tratamiento y seguimiento según la guía NCCN NSCLC v3.2023.</p>
+      </div>
+
+      <div class="section-label">Módulos clínicos</div>
+      <div class="card-group">
+        <button class="card-row" onclick="startFlow('diagnosis')">
+          <div class="card-icon ic-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Diagnóstico y evaluación inicial</div>
+            <div class="card-desc">Ruta pre-tratamiento · NSCL-1</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+        <button class="card-row" onclick="startFlow('staging')">
+          <div class="card-icon ic-teal"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Estadificación TNM</div>
+            <div class="card-desc">AJCC 8ª ed. · ST-1</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+        <button class="card-row" onclick="startFlow('treatment')">
+          <div class="card-icon ic-green"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Árbol de decisión terapéutica</div>
+            <div class="card-desc">Por estadio, histología y biomarcador</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+        <button class="card-row" onclick="startFlow('biomarkers')">
+          <div class="card-icon ic-purple"><svg viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0012 0V4"/><path d="M6 4h12M6 20h12"/><path d="M9 13h6"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Biomarcadores y test molecular</div>
+            <div class="card-desc">NSCL-H · Perfil molecular amplio</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+        <button class="card-row" onclick="startFlow('followup')">
+          <div class="card-icon ic-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Seguimiento post-tratamiento</div>
+            <div class="card-desc">Vigilancia y recurrencia · NSCL-16</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+      </div>
+
+      <div class="section-label">Referencia rápida</div>
+      <div class="card-group">
+        <button class="card-row" onclick="startFlow('principles')">
+          <div class="card-icon ic-indigo"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M8 13h8M8 16h5"/></svg></div>
+          <div class="card-body">
+            <div class="card-title">Principios de manejo</div>
+            <div class="card-desc">Cirugía, RT, sistémico · NSCL-A a NSCL-K</div>
+          </div>
+          <div class="chevron"><svg viewBox="0 0 10 16"><path d="M1 1 L8 8 L1 15"/></svg></div>
+        </button>
+      </div>
+
+      <div class="disclaimer">
+        Herramienta de apoyo clínico basada en NCCN Clinical Practice Guidelines in Oncology — Non-Small Cell Lung Cancer v3.2023.<br>No sustituye al juicio clínico ni a la discusión multidisciplinar.
+      </div>
+    </section>
+
+    <!-- ============ DYNAMIC QUESTION SCREEN ============ -->
+    <section class="screen" data-screen="question">
+      <div id="questionContent"></div>
+    </section>
+
+    <!-- ============ RESULT SCREEN ============ -->
+    <section class="screen" data-screen="result">
+      <div id="resultContent"></div>
+    </section>
+
+    <!-- ============ STATIC CONTENT ============ -->
+    <section class="screen" data-screen="static">
+      <div id="staticContent"></div>
+    </section>
+
+  </main>
+
+  <!-- ============ BOTTOM BAR ============ -->
+  <div class="bottom-bar hidden" id="bottomBar">
+    <button class="btn btn-secondary" onclick="goBack()">Atrás</button>
+    <button class="btn btn-primary" id="nextBtn" onclick="nextStep()" disabled>Continuar</button>
+  </div>
+
+</div>
+
+<script>
+/* ======================================================================
+   NSCLC Navigator — Lógica de decisión NCCN v3.2023
+   Fuente: NCCN NSCLC Guidelines v3.2023 (13-Abr-2023)
+   ====================================================================== */
+
+// ---------- Estado global ----------
+const state = {
+  flow: null,
+  history: [],
+  currentStep: null,
+  answers: {}
+};
+
+// ---------- Definición de flujos ----------
+const flows = {
+
+  // =========================
+  // 1. DIAGNÓSTICO INICIAL
+  // =========================
+  diagnosis: {
+    title: "Evaluación inicial",
+    steps: {
+      start: {
+        type: "question",
+        q: "¿Hay diagnóstico anatomopatológico de NSCLC?",
+        sub: "Ref. NSCL-1 · Evaluación inicial",
+        opts: [
+          { id: "yes", title: "Sí, confirmado", desc: "Biopsia/citología con diagnóstico de NSCLC", next: "workup" },
+          { id: "no",  title: "No / sospecha clínica", desc: "Ver principios diagnósticos (DIAG-A)", next: "pre_dx" }
+        ]
+      },
+      pre_dx: {
+        type: "info",
+        title: "Antes del diagnóstico",
+        ref: "DIAG-A",
+        body: [
+          { h: "Principios de diagnóstico (DIAG-A)", items: [
+            "Biopsia por el método menos invasivo con mayor rendimiento diagnóstico.",
+            "En sospecha de enfermedad metastásica única: confirmar histológicamente ese sitio si es factible.",
+            "Si múltiples sitios metastásicos y biopsia de metástasis es difícil/arriesgada: biopsiar la lesión pulmonar primaria o ganglios mediastínicos.",
+            "Coordinación multidisciplinar cuando se contempla toma combinada de muestras (diagnóstico + estadiaje + molecular)."
+          ]}
+        ],
+        primary: { label: "Ir a workup inicial", next: "workup" }
+      },
+      workup: {
+        type: "info",
+        title: "Evaluación inicial estándar",
+        ref: "NSCL-1",
+        body: [
+          { h: "Pacientes con NSCLC confirmado", items: [
+            "Revisión anatomopatológica.",
+            "Anamnesis y exploración física (incluir performance status + pérdida de peso).",
+            "TC de tórax y abdomen superior con contraste (incluir suprarrenales).",
+            "Hemograma y plaquetas.",
+            "Perfil bioquímico.",
+            "Consejo y tratamiento de deshabituación tabáquica (framework 5 A's).",
+            "Integrar cuidados paliativos (Temel JS, NEJM 2010).",
+            "Herramientas para evaluación y manejo óptimo de NSCLC en adulto mayor."
+          ]}
+        ],
+        primary: { label: "Determinar estadio clínico", next: "clinical_stage" }
+      },
+      clinical_stage: {
+        type: "question",
+        q: "Estadio clínico inicial",
+        sub: "Ref. NSCL-1 → rutas de evaluación pre-tratamiento",
+        opts: [
+          { id: "IA",       title: "Estadio IA periférico",                    desc: "T1abc, N0",               next: "result_ia" },
+          { id: "IB_IIIA",  title: "Estadio IB / I central / II / IIIA (T3,N1)", desc: "T1abc–T2a N0 central, T1abc–T2ab N1, T2b N0, T3 N0, T3 N1", next: "result_ib_iiia" },
+          { id: "IIB_T3",   title: "Estadio IIB (T3 invasión, N0)",            desc: "O IIIA (T4 extensión, N0-1; T3 N1; T4 N0-1)", next: "result_iib_iiia_t4" },
+          { id: "IIIA_N2",  title: "Estadio IIIA (T1-2, N2) / IIIB (T3, N2)",  desc: "Nódulos mediastínicos positivos", next: "result_iiia_n2" },
+          { id: "SPN",      title: "Nódulo(s) pulmonar(es) separado(s)",        desc: "Estadio IIB / IIIA / IV",  next: "result_spn" },
+          { id: "IIIB_N3",  title: "Estadio IIIB (T1-2, N3) / IIIC (T3, N3)",  desc: "Nódulos contralaterales/supraclaviculares", next: "result_iiib_n3" },
+          { id: "IIIB_T4N2",title: "Estadio IIIB (T4, N2) / IIIC (T4, N3)",   desc: "O IVA M1a (derrame pleural/pericárdico)", next: "result_iiib_t4" },
+          { id: "IVA",      title: "Estadio IVA M1b",                          desc: "Metástasis única extratorácica", next: "result_iva_m1b" },
+          { id: "IVB",      title: "Estadio IVA M1c / IVB — enfermedad metastásica", desc: "Múltiples metástasis", next: "result_metastatic" }
+        ]
+      },
+
+      // ------ Resultados por estadio ------
+      result_ia: { type: "result", ref: "NSCL-2", stage: "Estadio IA (T1abc, N0) periférico" },
+      result_ib_iiia: { type: "result", ref: "NSCL-3 / NSCL-4", stage: "Estadio IB–IIIA resecable" },
+      result_iib_iiia_t4: { type: "result", ref: "NSCL-5 / NSCL-6 / NSCL-7", stage: "IIB (T3 invasión) / IIIA (T4 extensión)" },
+      result_iiia_n2: { type: "result", ref: "NSCL-8 / NSCL-9", stage: "IIIA (T1-2, N2) / IIIB (T3, N2)" },
+      result_spn: { type: "result", ref: "NSCL-10 / NSCL-11", stage: "Nódulos pulmonares separados" },
+      result_iiib_n3: { type: "result", ref: "NSCL-12", stage: "IIIB (T1-2, N3) / IIIC (T3, N3)" },
+      result_iiib_t4: { type: "result", ref: "NSCL-13", stage: "IIIB (T4, N2) / IIIC (T4, N3) / IVA M1a" },
+      result_iva_m1b: { type: "result", ref: "NSCL-14", stage: "IVA, M1b — metástasis única" },
+      result_metastatic: { type: "result", ref: "NSCL-18", stage: "Enfermedad metastásica avanzada" }
+    }
+  },
+
+  // =========================
+  // 2. ÁRBOL TERAPÉUTICO
+  // =========================
+  treatment: {
+    title: "Árbol de decisión terapéutica",
+    steps: {
+      start: {
+        type: "question",
+        q: "Selecciona estadio de la enfermedad",
+        sub: "La ruta terapéutica se adapta a estadio, histología y biomarcador",
+        opts: [
+          { id: "early",     title: "Estadio I – II resecable",        desc: "IA / IB / II / IIIA (T3,N1)", next: "early_operable" },
+          { id: "locally",   title: "Estadio III localmente avanzado", desc: "N2 / N3 / T4 no resecable",   next: "locally_path" },
+          { id: "metastatic",title: "Estadio IV / recurrencia",        desc: "Enfermedad metastásica / avanzada", next: "meta_histology" }
+        ]
+      },
+
+      // ------ Early stages ------
+      early_operable: {
+        type: "question",
+        q: "¿Estado funcional operable?",
+        sub: "Ref. NSCL-2 / NSCL-3",
+        opts: [
+          { id: "op",    title: "Operable médicamente",     desc: "PFR adecuadas, PS 0-1, apto para cirugía", next: "early_mediastinum" },
+          { id: "inop",  title: "Médicamente inoperable",   desc: "Comorbilidad, PFR limitadas",              next: "early_inoperable" }
+        ]
+      },
+      early_mediastinum: {
+        type: "question",
+        q: "Ganglios mediastínicos en evaluación prequirúrgica",
+        sub: "EBUS / mediastinoscopia / EUS según NSCL-2",
+        opts: [
+          { id: "neg", title: "Mediastino negativo", desc: "Proceder a cirugía", next: "early_surgery" },
+          { id: "pos", title: "Mediastino positivo", desc: "Redirigir a IIIA/IIIB", next: "result_n2_discovered" }
+        ]
+      },
+      early_surgery: {
+        type: "question",
+        q: "Estadio patológico definitivo",
+        sub: "Tras resección quirúrgica con linfadenectomía mediastínica",
+        opts: [
+          { id: "pIA",   title: "pT1abc N0 — IA",      desc: "Sin adyuvancia si margen R0", next: "result_p_ia" },
+          { id: "pIB",   title: "pT2a N0 — IB",        desc: "Considerar QT adyuvante si alto riesgo", next: "result_p_ib" },
+          { id: "pIIA",  title: "pT2b N0 — IIA",       desc: "QT adyuvante ± inmunoterapia",  next: "result_p_iia" },
+          { id: "pIIB",  title: "pT1-2 N1 / T3 N0 — IIB", desc: "QT adyuvante ± inmunoterapia", next: "result_p_iib" },
+          { id: "pIIIA", title: "pT1-2 N2 / T3 N1 / T4 — IIIA", desc: "QT + inmunoterapia u osimertinib (EGFR+)", next: "result_p_iiia" }
+        ]
+      },
+      early_inoperable: {
+        type: "result", ref: "NSCL-2 / NSCL-3",
+        stage: "Estadio temprano médicamente inoperable"
+      },
+      result_p_ia:   { type: "result", ref: "NSCL-4", stage: "Post-cirugía IA" },
+      result_p_ib:   { type: "result", ref: "NSCL-4 / NSCL-E", stage: "Post-cirugía IB" },
+      result_p_iia:  { type: "result", ref: "NSCL-4 / NSCL-E", stage: "Post-cirugía IIA" },
+      result_p_iib:  { type: "result", ref: "NSCL-4 / NSCL-E", stage: "Post-cirugía IIB" },
+      result_p_iiia: { type: "result", ref: "NSCL-4 / NSCL-E", stage: "Post-cirugía IIIA" },
+      result_n2_discovered: { type: "result", ref: "NSCL-8 / NSCL-9", stage: "N2 positivo descubierto pre-cirugía" },
+
+      // ------ Locally advanced ------
+      locally_path: {
+        type: "question",
+        q: "Tipo de afectación localmente avanzada",
+        sub: "Ref. NSCL-5 / NSCL-7 / NSCL-9 / NSCL-12 / NSCL-13",
+        opts: [
+          { id: "sulcus",  title: "Tumor sulcus superior",  desc: "T3 invasión N0-1",         next: "result_sulcus" },
+          { id: "n2",      title: "N2 no bulky, potencialmente resecable", desc: "T1-2 N2",  next: "result_n2" },
+          { id: "n2bulky", title: "N2 bulky o N3 / IIIB-IIIC", desc: "Quimiorradioterapia definitiva",  next: "result_n2_bulky" },
+          { id: "t4",      title: "T4 N0-1 extensión (IIIA)", desc: "Evaluar resecabilidad", next: "result_t4_extension" },
+          { id: "effusion",title: "Derrame pleural/pericárdico maligno", desc: "IVA M1a", next: "result_effusion" }
+        ]
+      },
+      result_sulcus: { type: "result", ref: "NSCL-6", stage: "Tumor de sulcus superior" },
+      result_n2: { type: "result", ref: "NSCL-9", stage: "N2 — tratamiento multimodal" },
+      result_n2_bulky: { type: "result", ref: "NSCL-9 / NSCL-12", stage: "N2 bulky / N3 — CRT definitiva" },
+      result_t4_extension: { type: "result", ref: "NSCL-7", stage: "T4 extensión N0-1" },
+      result_effusion: { type: "result", ref: "NSCL-13", stage: "IVA M1a — derrame maligno" },
+
+      // ------ Metastatic flow ------
+      meta_histology: {
+        type: "question",
+        q: "Histología",
+        sub: "Ref. NSCL-18 · Resultados de testing molecular",
+        opts: [
+          { id: "adeno", title: "Adenocarcinoma", desc: "Incluir carcinoma de células grandes / NSCLC NOS", next: "meta_biomarker" },
+          { id: "scc",   title: "Carcinoma escamoso", desc: "Solicitar PD-L1 y considerar molecular", next: "meta_biomarker" }
+        ]
+      },
+      meta_biomarker: {
+        type: "question",
+        q: "Biomarcador accionable identificado",
+        sub: "Testing molecular amplio recomendado (NSCL-H / NSCL-J)",
+        opts: [
+          { id: "EGFR_common",  title: "EGFR exón 19 del / exón 21 L858R",  desc: "Activador común",           next: "result_egfr_common" },
+          { id: "EGFR_uncommon",title: "EGFR S768I / L861Q / G719X",        desc: "Mutaciones poco frecuentes", next: "result_egfr_uncommon" },
+          { id: "EGFR_exon20",  title: "EGFR exón 20 inserción",            desc: "Resistente a TKI clásicos", next: "result_egfr_ex20" },
+          { id: "KRAS",         title: "KRAS G12C",                          desc: "",                         next: "result_kras" },
+          { id: "ALK",          title: "Reordenamiento ALK",                 desc: "",                         next: "result_alk" },
+          { id: "ROS1",         title: "Reordenamiento ROS1",                desc: "",                         next: "result_ros1" },
+          { id: "BRAF",         title: "BRAF V600E",                         desc: "",                         next: "result_braf" },
+          { id: "NTRK",         title: "Fusión NTRK 1/2/3",                  desc: "",                         next: "result_ntrk" },
+          { id: "MET",          title: "MET exón 14 skipping",               desc: "",                         next: "result_met" },
+          { id: "RET",          title: "Reordenamiento RET",                 desc: "",                         next: "result_ret" },
+          { id: "HER2",         title: "ERBB2 (HER2) mutación",              desc: "",                         next: "result_her2" },
+          { id: "PDL1",         title: "Sin driver accionable — clasificar por PD-L1", desc: "", next: "meta_pdl1" }
+        ]
+      },
+      meta_pdl1: {
+        type: "question",
+        q: "Expresión de PD-L1 tumoral",
+        sub: "Ref. NSCL-36 / NSCL-37 · Determina tratamiento de 1ª línea",
+        opts: [
+          { id: "high", title: "PD-L1 ≥ 50%",     desc: "",               next: "result_pdl1_high" },
+          { id: "mid",  title: "PD-L1 1 – 49%",    desc: "PD-L1 ≥1%",      next: "result_pdl1_mid" },
+          { id: "low",  title: "PD-L1 < 1%",       desc: "Negativo",        next: "result_pdl1_low" }
+        ]
+      },
+
+      // Resultados biomarcador
+      result_egfr_common:   { type: "result", ref: "NSCL-20 / NSCL-J",  stage: "EGFR exón 19 del / L858R" },
+      result_egfr_uncommon: { type: "result", ref: "NSCL-23 / NSCL-J", stage: "EGFR S768I / L861Q / G719X" },
+      result_egfr_ex20:     { type: "result", ref: "NSCL-24 / NSCL-J", stage: "EGFR exón 20 inserción" },
+      result_kras:          { type: "result", ref: "NSCL-25 / NSCL-J", stage: "KRAS G12C" },
+      result_alk:           { type: "result", ref: "NSCL-26 / NSCL-J", stage: "ALK reordenado" },
+      result_ros1:          { type: "result", ref: "NSCL-29 / NSCL-J", stage: "ROS1 reordenado" },
+      result_braf:          { type: "result", ref: "NSCL-31 / NSCL-J", stage: "BRAF V600E" },
+      result_ntrk:          { type: "result", ref: "NSCL-32 / NSCL-J", stage: "NTRK fusión" },
+      result_met:           { type: "result", ref: "NSCL-33 / NSCL-J", stage: "MET exón 14 skipping" },
+      result_ret:           { type: "result", ref: "NSCL-34 / NSCL-J", stage: "RET reordenado" },
+      result_her2:          { type: "result", ref: "NSCL-35 / NSCL-J", stage: "ERBB2 (HER2) mutación" },
+      result_pdl1_high:     { type: "result", ref: "NSCL-36 / NSCL-J", stage: "PD-L1 ≥ 50% · sin driver" },
+      result_pdl1_mid:      { type: "result", ref: "NSCL-36 / NSCL-J", stage: "PD-L1 1-49% · sin driver" },
+      result_pdl1_low:      { type: "result", ref: "NSCL-37 / NSCL-K", stage: "PD-L1 < 1% · sin driver" }
+    }
+  },
+
+  // =========================
+  // 3. STAGING
+  // =========================
+  staging: {
+    title: "Estadificación AJCC 8ª",
+    steps: {
+      start: {
+        type: "question",
+        q: "Tamaño / extensión del tumor primario (T)",
+        sub: "AJCC 8ª ed. · Ref. ST-1",
+        opts: [
+          { id: "T1a", title: "T1a — ≤ 1 cm",  desc: "Sin invasión bronquial principal", next: "stage_n" },
+          { id: "T1b", title: "T1b — > 1 a ≤ 2 cm", desc: "", next: "stage_n" },
+          { id: "T1c", title: "T1c — > 2 a ≤ 3 cm", desc: "", next: "stage_n" },
+          { id: "T2a", title: "T2a — > 3 a ≤ 4 cm", desc: "O invasión bronquio principal / visceral pleural / atelectasia", next: "stage_n" },
+          { id: "T2b", title: "T2b — > 4 a ≤ 5 cm", desc: "", next: "stage_n" },
+          { id: "T3",  title: "T3 — > 5 a ≤ 7 cm",  desc: "O pared torácica / frénico / pericárdico / satélite en mismo lóbulo", next: "stage_n" },
+          { id: "T4",  title: "T4 — > 7 cm o invasión mediastino/corazón/grandes vasos", desc: "O satélite otro lóbulo ipsilateral", next: "stage_n" }
+        ]
+      },
+      stage_n: {
+        type: "question",
+        q: "Afectación ganglionar (N)",
+        sub: "Ref. ST-1",
+        opts: [
+          { id: "N0", title: "N0 — sin adenopatía regional", desc: "", next: "stage_m" },
+          { id: "N1", title: "N1 — peribronquial / hiliar ipsilateral", desc: "", next: "stage_m" },
+          { id: "N2", title: "N2 — mediastínica ipsilateral o subcarinal", desc: "", next: "stage_m" },
+          { id: "N3", title: "N3 — contralateral / supraclavicular / escalénica", desc: "", next: "stage_m" }
+        ]
+      },
+      stage_m: {
+        type: "question",
+        q: "Metástasis a distancia (M)",
+        sub: "Ref. ST-1",
+        opts: [
+          { id: "M0",  title: "M0 — sin metástasis a distancia", desc: "", next: "result_stage" },
+          { id: "M1a", title: "M1a — nódulo pulmonar contralateral / pleura / pericardio maligno", desc: "", next: "result_stage" },
+          { id: "M1b", title: "M1b — metástasis extratorácica única", desc: "", next: "result_stage" },
+          { id: "M1c", title: "M1c — múltiples metástasis extratorácicas", desc: "", next: "result_stage" }
+        ]
+      },
+      result_stage: { type: "result", ref: "ST-1", stage: "Estadificación calculada" }
+    }
+  },
+
+  // =========================
+  // 4. BIOMARKERS
+  // =========================
+  biomarkers: {
+    title: "Testing molecular",
+    steps: {
+      start: {
+        type: "static",
+        ref: "NSCL-H / NSCL-18",
+        content: "biomarkers"
+      }
+    }
+  },
+
+  // =========================
+  // 5. FOLLOW-UP
+  // =========================
+  followup: {
+    title: "Vigilancia",
+    steps: {
+      start: {
+        type: "question",
+        q: "¿Cuál fue el tratamiento definitivo?",
+        sub: "Ref. NSCL-16 · Seguimiento tras terapia definitiva",
+        opts: [
+          { id: "surgery", title: "Cirugía ± QT adyuvante (I-II)", desc: "", next: "result_followup_surg" },
+          { id: "rt_iii",  title: "RT / QRT (I-II RT o III o IV oligometastásico)", desc: "", next: "result_followup_rt" },
+          { id: "recur",   title: "Paciente con sospecha de recurrencia", desc: "", next: "recur_type" }
+        ]
+      },
+      result_followup_surg: { type: "result", ref: "NSCL-16", stage: "Post cirugía I–II" },
+      result_followup_rt:   { type: "result", ref: "NSCL-16", stage: "Post RT / QRT" },
+      recur_type: {
+        type: "question",
+        q: "Tipo de recurrencia",
+        sub: "Ref. NSCL-17",
+        opts: [
+          { id: "loco",    title: "Recurrencia locorregional",   desc: "Obstrucción endobronquial, mediastínica, SVC, resecable…", next: "result_recur_loco" },
+          { id: "distant", title: "Metástasis a distancia",       desc: "Ir a terapia sistémica (NSCL-18)", next: "result_recur_distant" }
+        ]
+      },
+      result_recur_loco: { type: "result", ref: "NSCL-17", stage: "Recurrencia locorregional" },
+      result_recur_distant: { type: "result", ref: "NSCL-17 / NSCL-18", stage: "Recurrencia con metástasis a distancia" }
+    }
+  },
+
+  // =========================
+  // 6. PRINCIPLES
+  // =========================
+  principles: {
+    title: "Principios de manejo",
+    steps: {
+      start: {
+        type: "static",
+        ref: "NSCL-A a NSCL-K",
+        content: "principles"
+      }
+    }
+  }
+};
+
+// ======================================================================
+// RECOMMENDATIONS LIBRARY — Textos extraídos/resumidos de la guía
+// ======================================================================
+const recommendations = {
+
+  // ---- Diagnóstico (rutas hacia secciones) ----
+  result_ia: {
+    title: "Estadio IA periférico (T1abc, N0)",
+    ref: "NSCL-2",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["Pruebas de función pulmonar (PFT) si no se hicieron.", "NSCL-2"],
+          ["Broncoscopia (preferentemente intraoperatoria).", "NSCL-2"],
+          ["Considerar evaluación anatomopatológica de ganglios mediastínicos.", "NSCL-2"],
+          ["FDG PET/TC (base de cráneo a rodillas o cuerpo entero).", "NSCL-2, footnote k"]
+        ]},
+      { h: "Si mediastino negativo",
+        items: [
+          ["Operable: resección quirúrgica + disección o muestreo ganglionar sistemático.", "NSCL-2 / NSCL-B", "pref"],
+          ["Médicamente inoperable: RT definitiva, preferentemente SABR.", "NSCL-2 / NSCL-C"]
+        ]},
+      { h: "Si mediastino positivo",
+        items: [
+          ["Redirigir a ruta IIIA/IIIB (NSCL-8) o IIIB/IIIC (NSCL-12).", "NSCL-2"]
+        ]},
+      { h: "Biopsia mediastínica: matices",
+        items: [
+          ["Baja probabilidad N2+ en tumores periféricos (tercio externo) < 3 cm con TC y PET negativos — biopsia opcional.", "NSCL-2, footnote i"],
+          ["Tumores centrales: estadificación invasiva del mediastino recomendada.", "NSCL-2, footnote i"]
+        ]}
+    ]
+  },
+  result_ib_iiia: {
+    title: "Estadio IB / I central / II / IIIA (T3,N1)",
+    ref: "NSCL-3 / NSCL-4",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["Evaluar terapia perioperatoria (NSCL-E).", "NSCL-3"],
+          ["PFT, broncoscopia, evaluación patológica de ganglios mediastínicos.", "NSCL-3"],
+          ["FDG PET/TC si no previamente hecho.", "NSCL-3"],
+          ["RM cerebral con contraste (estadio II, IIIA; opcional IB).", "NSCL-3"]
+        ]},
+      { h: "Tratamiento inicial (operable, mediastino negativo)",
+        items: [
+          ["Resección quirúrgica + disección o muestreo ganglionar sistemático, con/sin terapia sistémica preoperatoria.", "NSCL-3 / NSCL-B", "pref"]
+        ]},
+      { h: "Tratamiento inicial (médicamente inoperable)",
+        items: [
+          ["N0: RT definitiva, preferentemente SABR.", "NSCL-3"],
+          ["N1: Quimiorradioterapia definitiva.", "NSCL-3 / NSCL-F"]
+        ]},
+      { h: "Tratamiento adyuvante tras R0",
+        items: [
+          ["IB (T2a,N0): Observación o QT adyuvante en alto riesgo seguida de osimertinib si EGFR del19/L858R.", "NSCL-4", "cat1"],
+          ["IIA (T2b,N0): QT en alto riesgo seguida de atezolizumab o pembrolizumab (PD-L1 ≥1%) u osimertinib (EGFR+).", "NSCL-4"],
+          ["IIB (T1-2,N1; T3,N0; T2b,N1): QT (cat 1) seguida de atezolizumab o pembrolizumab u osimertinib (EGFR+).", "NSCL-4", "cat1"],
+          ["IIIA: QT (cat 1) seguida de atezolizumab, pembrolizumab u osimertinib (EGFR+); o QT secuencial considerar RT.", "NSCL-4", "cat1"]
+        ]},
+      { h: "Márgenes positivos tras cirugía",
+        items: [
+          ["R1: Rerresección preferida ± QT, o QRT secuencial/concurrente según estadio.", "NSCL-4"],
+          ["R2: Rerresección + QT, o QRT concurrente.", "NSCL-4"]
+        ]}
+    ]
+  },
+  result_iib_iiia_t4: {
+    title: "IIB (T3 invasión, N0) / IIIA (T4 extensión; T3,N1; T4,N0-1)",
+    ref: "NSCL-5 / NSCL-6 / NSCL-7",
+    blocks: [
+      { h: "Evaluación pretratamiento completa",
+        items: [
+          ["Evaluar terapia perioperatoria.", "NSCL-5"],
+          ["PFT, broncoscopia, evaluación anatomopatológica mediastínica, RM cerebral con contraste.", "NSCL-5"],
+          ["RM con contraste de columna + estrecho torácico para lesiones de sulcus superior cerca de columna, vasos subclavios o plexo braquial.", "NSCL-5"],
+          ["FDG PET/TC si no previamente realizado.", "NSCL-5"]
+        ]},
+      { h: "Subtipos clínicos y rutas",
+        items: [
+          ["Tumor sulcus superior → NSCL-6.", "NSCL-5"],
+          ["Pared torácica, vía aérea proximal o mediastino → NSCL-7.", "NSCL-5"],
+          ["IIIA (T4, N0-1) → NSCL-7.", "NSCL-5"],
+          ["Enfermedad irresecable → NSCL-7.", "NSCL-5"],
+          ["Mediastino positivo → NSCL-8.", "NSCL-5"]
+        ]},
+      { h: "Sulcus superior (T3 invasión, N0-1)",
+        items: [
+          ["QRT concurrente preoperatoria → cirugía + QT → atezolizumab o pembrolizumab.", "NSCL-6", "pref"]
+        ]},
+      { h: "T4 extensión N0-1",
+        items: [
+          ["Si resecable: cirugía + QT adyuvante (considerar inmunoterapia) o QRT definitiva.", "NSCL-7"],
+          ["Si irresecable: QRT definitiva concurrente seguida de durvalumab consolidación.", "NSCL-7", "cat1"]
+        ]}
+    ]
+  },
+  result_iiia_n2: {
+    title: "IIIA (T1-2, N2) / IIIB (T3, N2)",
+    ref: "NSCL-8 / NSCL-9",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["Evaluar terapia perioperatoria, PFT, broncoscopia, evaluación patológica mediastínica (confirmación N2 histológica).", "NSCL-8"],
+          ["RM cerebral con contraste; FDG PET/TC si no previamente hecho.", "NSCL-8"]
+        ]},
+      { h: "Hallazgos biopsia mediastínica",
+        items: [
+          ["T1-3 N0-1 (incluido T3 con nódulos en mismo lóbulo), resecable → cirugía + linfadenectomía con/sin terapia sistémica preoperatoria. Adyuvante según NSCL-4.", "NSCL-9", "pref"],
+          ["T1-2, T3 (no invasivo) N2 pacientes seleccionados: QRT concurrente definitiva (cat 1) → durvalumab consolidación.", "NSCL-9", "cat1"],
+          ["Alternativa N2 seleccionado: terapia de inducción (QT o QRT) → restadificación → cirugía si respuesta/no progresión.", "NSCL-9"]
+        ]},
+      { h: "N3 positivo, M0",
+        items: [
+          ["Pasar a manejo IIIB (NSCL-12): QRT concurrente definitiva (cat 1) seguida de durvalumab (cat 1).", "NSCL-12", "cat1"]
+        ]}
+    ]
+  },
+  result_spn: {
+    title: "Nódulo(s) pulmonar(es) separado(s)",
+    ref: "NSCL-10 / NSCL-11",
+    blocks: [
+      { h: "Mismo lóbulo (T3,N0-1) o lóbulo ipsilateral no primario (T4,N0-1)",
+        items: [
+          ["Ruta terapéutica NSCL-10.", "NSCL-10"]
+        ]},
+      { h: "IVA (N0, M1a) — contralateral pulmón nódulo solitario",
+        items: [
+          ["Ruta terapéutica NSCL-10 — considerar tratamiento definitivo para ambos sitios.", "NSCL-10"]
+        ]},
+      { h: "Múltiples cánceres pulmonares",
+        items: [
+          ["Evaluación multidisciplinar + tratamiento según lesión dominante (NSCL-11).", "NSCL-11"]
+        ]},
+      { h: "Enfermedad metastásica extratorácica",
+        items: [
+          ["Sitios limitados → NSCL-14; sitios múltiples/distantes → NSCL-17 / NSCL-18.", "NSCL-8"]
+        ]}
+    ]
+  },
+  result_iiib_n3: {
+    title: "IIIB (T1-2, N3) / IIIC (T3, N3)",
+    ref: "NSCL-12",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["PFT si no hecho.", "NSCL-12"],
+          ["FDG PET/TC; RM cerebral con contraste.", "NSCL-12"],
+          ["Confirmación patológica de N3: mediastinoscopia, biopsia supraclavicular, toracoscopia, aguja fina, EUS/EBUS.", "NSCL-12"]
+        ]},
+      { h: "Tratamiento",
+        items: [
+          ["N3 positivo confirmado: QRT concurrente definitiva (cat 1) → durvalumab consolidación (cat 1).", "NSCL-12", "cat1"],
+          ["N3 negativo: volver a tratamiento de estadio I-IIIA (NSCL-9).", "NSCL-12"]
+        ]}
+    ]
+  },
+  result_iiib_t4: {
+    title: "IIIB (T4, N2) / IIIC (T4, N3) / IVA M1a (derrame)",
+    ref: "NSCL-13",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["FDG PET/TC; RM cerebral con contraste.", "NSCL-13"],
+          ["Confirmación patológica de N2-3.", "NSCL-13"]
+        ]},
+      { h: "Tratamiento por subgrupo",
+        items: [
+          ["T4,N0-1 mediastino contralateral negativo, mediastino ipsi negativo → Tto estadio IIIA (NSCL-7).", "NSCL-13"],
+          ["T4,N2 mediastino contralateral negativo → QRT concurrente definitiva (cat 1) → durvalumab (cat 1).", "NSCL-13", "cat1"],
+          ["T4,N3 contralateral positivo → QRT concurrente definitiva (cat 1) → durvalumab (cat 1).", "NSCL-13", "cat1"],
+          ["Derrame pleural/pericárdico maligno (IVA, M1a) → tratamiento paliativo + terapia sistémica (NSCL-18).", "NSCL-13"]
+        ]}
+    ]
+  },
+  result_iva_m1b: {
+    title: "IVA, M1b — Metástasis extratorácica única",
+    ref: "NSCL-14",
+    blocks: [
+      { h: "Evaluación pretratamiento",
+        items: [
+          ["Testing de biomarcadores (NSCL-18).", "NSCL-14"],
+          ["RM cerebral con contraste, FDG PET/TC si no previamente.", "NSCL-14"],
+          ["Confirmación patológica de la lesión metastásica si posible.", "NSCL-14"]
+        ]},
+      { h: "Estrategia",
+        items: [
+          ["Metástasis cerebral limitada (PS 0-2): tratamiento local definitivo (SRS/cirugía) → tratamiento definitivo torácico (NSCL-15).", "NSCL-14"],
+          ["Otra metástasis única (PS 0-2): tratamiento definitivo local → tratamiento torácico definitivo (NSCL-15).", "NSCL-14"],
+          ["Múltiples lesiones o PS 3-4: terapia sistémica para enfermedad metastásica (NSCL-18).", "NSCL-14"]
+        ]},
+      { h: "Consideración",
+        items: [
+          ["Pacientes seleccionados con M1c y número limitado de metástasis (habitualmente hasta 3-5 sitios) pueden ser candidatos a tratamiento local definitivo.", "NSCL-14, footnote gg"]
+        ]}
+    ]
+  },
+  result_metastatic: {
+    title: "Enfermedad metastásica avanzada — visión general",
+    ref: "NSCL-18",
+    blocks: [
+      { h: "Evaluación inicial obligatoria",
+        items: [
+          ["Revisión patológica confirmatoria.", "NSCL-18"],
+          ["Testing molecular amplio (broad molecular profiling) y PD-L1 (cat 1) — diferir inmunoterapia una línea si testing pendiente y situación lo permite.", "NSCL-18, footnote nn", "cat1"],
+          ["Adenocarcinoma / célula grande / NSCLC NOS: EGFR, ALK, KRAS, ROS1, BRAF, NTRK1/2/3, METex14, RET, ERBB2 (HER2).", "NSCL-18"],
+          ["Escamoso: PD-L1 + considerar molecular (especialmente nunca/poco fumadores).", "NSCL-18"]
+        ]},
+      { h: "Si tejido insuficiente",
+        items: [
+          ["Considerar rebiopsia y/o testing plasmático (ctDNA). Si no factible, tratar según resultados disponibles.", "NSCL-18, footnote ll"]
+        ]},
+      { h: "Rutas por resultado",
+        items: [
+          ["Con driver accionable → terapia dirigida (NSCL-J).", "NSCL-18"],
+          ["Sin driver, PD-L1 ≥1% → NSCL-36.", "NSCL-18"],
+          ["Sin driver, PD-L1 <1% → NSCL-37.", "NSCL-18"]
+        ]}
+    ]
+  },
+
+  // ---- Tratamiento posquirúrgico ----
+  result_p_ia: {
+    title: "Estadio patológico IA (T1abc, N0)",
+    ref: "NSCL-4",
+    blocks: [
+      { h: "Márgenes negativos (R0)",
+        items: [["Observación.", "NSCL-4", "pref"]] },
+      { h: "Márgenes positivos",
+        items: [
+          ["Rerresección (preferida).", "NSCL-4", "pref"],
+          ["o RT (cat 2B).", "NSCL-4", "cat2b"]
+        ]}
+    ]
+  },
+  result_p_ib: {
+    title: "Estadio patológico IB (T2a, N0)",
+    ref: "NSCL-4",
+    blocks: [
+      { h: "R0",
+        items: [
+          ["Observación.", "NSCL-4"],
+          ["QT adyuvante para pacientes de alto riesgo seguida de osimertinib (EGFR exón 19 del / L858R).", "NSCL-4"]
+        ]},
+      { h: "R1 / R2",
+        items: [
+          ["Rerresección (preferida) ± QT.", "NSCL-4", "pref"],
+          ["o RT.", "NSCL-4"]
+        ]},
+      { h: "Factores de alto riesgo",
+        items: [
+          ["Tumores poco diferenciados (incluidos neuroendocrinos, excepto bien diferenciados), invasión vascular, resección en cuña, tumores > 4 cm, afectación de pleura visceral, linfadenectomía incompleta.", "NSCL-4A"]
+        ]}
+    ]
+  },
+  result_p_iia: {
+    title: "Estadio patológico IIA (T2b, N0)",
+    ref: "NSCL-4",
+    blocks: [
+      { h: "R0",
+        items: [
+          ["Observación.", "NSCL-4"],
+          ["QT para pacientes de alto riesgo → atezolizumab (PD-L1 ≥1%) o pembrolizumab u osimertinib (EGFR+).", "NSCL-4"]
+        ]},
+      { h: "R1 / R2",
+        items: [
+          ["Rerresección (preferida) ± QT, o RT ± QT.", "NSCL-4", "pref"]
+        ]}
+    ]
+  },
+  result_p_iib: {
+    title: "Estadio patológico IIB (T1abc-T2a,N1; T3,N0; T2b,N1)",
+    ref: "NSCL-4",
+    blocks: [
+      { h: "R0",
+        items: [
+          ["QT adyuvante (cat 1) → atezolizumab o pembrolizumab u osimertinib (EGFR+).", "NSCL-4", "cat1"]
+        ]},
+      { h: "R1",
+        items: [["Rerresección + QT, o QRT (secuencial o concurrente).", "NSCL-4"]] },
+      { h: "R2",
+        items: [["Rerresección + QT, o QRT concurrente.", "NSCL-4"]] }
+    ]
+  },
+  result_p_iiia: {
+    title: "Estadio patológico IIIA / IIIB (T3,N2)",
+    ref: "NSCL-4",
+    blocks: [
+      { h: "R0",
+        items: [
+          ["QT adyuvante (cat 1) → atezolizumab o pembrolizumab u osimertinib (EGFR+).", "NSCL-4", "cat1"],
+          ["o QT secuencial considerando RT.", "NSCL-4"]
+        ]},
+      { h: "R1",
+        items: [["QRT (secuencial o concurrente).", "NSCL-4"]] },
+      { h: "R2",
+        items: [["QRT concurrente.", "NSCL-4"]] },
+      { h: "Durvalumab adyuvante",
+        items: [
+          ["Para PD-L1 ≥1% NSCLC sin EGFR exón 19 del/L858R ni ALK y que recibieron QT adyuvante previa. Beneficio con PD-L1 <1% es incierto.", "NSCL-4, footnote x"]
+        ]}
+    ]
+  },
+  result_n2_discovered: {
+    title: "N2 descubierto en evaluación mediastínica prequirúrgica",
+    ref: "NSCL-8 / NSCL-9",
+    blocks: [
+      { h: "Redirigir a manejo según biopsia mediastínica (NSCL-9)",
+        items: [
+          ["T1-3 N0-1 (incluyendo T3 con múltiples nódulos mismo lóbulo) resecable → cirugía + linfadenectomía con/sin QT preoperatoria; adyuvante NSCL-4.", "NSCL-9", "pref"],
+          ["Médicamente inoperable → manejo según estadio clínico (NSCL-3).", "NSCL-9"],
+          ["T1-2, T3 (no invasivo) N2: QRT concurrente definitiva (cat 1) → durvalumab (cat 1).", "NSCL-9", "cat1"]
+        ]}
+    ]
+  },
+
+  // ---- Locally advanced ----
+  result_sulcus: {
+    title: "Tumor del sulcus superior (T3 invasión, N0-1)",
+    ref: "NSCL-6",
+    blocks: [
+      { h: "Secuencia terapéutica",
+        items: [
+          ["QRT concurrente preoperatoria → cirugía + QT → atezolizumab o pembrolizumab.", "NSCL-6", "pref"]
+        ]},
+      { h: "Requisitos previos",
+        items: [
+          ["RM columna + estrecho torácico si lesión adyacente a columna, vasos subclavios o plexo braquial.", "NSCL-5"]
+        ]}
+    ]
+  },
+  result_n2: {
+    title: "N2 potencialmente resecable — tratamiento multimodal",
+    ref: "NSCL-9",
+    blocks: [
+      { h: "Estrategia",
+        items: [
+          ["Terapia de inducción (QT o QRT) → restadificación (TC con contraste y/o PET/TC, RM cerebral).", "NSCL-9"],
+          ["Si no progresión: cirugía ± RT (si QT inducción) o continuar durvalumab (si QRT).", "NSCL-9"],
+          ["Alternativa: QRT concurrente definitiva (cat 1) → durvalumab consolidación (cat 1).", "NSCL-9", "cat1"]
+        ]}
+    ]
+  },
+  result_n2_bulky: {
+    title: "N2 bulky / N3 — QRT definitiva",
+    ref: "NSCL-9 / NSCL-12",
+    blocks: [
+      { h: "Tratamiento estándar",
+        items: [
+          ["QRT concurrente definitiva (cat 1).", "NSCL-9 / NSCL-F", "cat1"],
+          ["Durvalumab consolidación (cat 1) tras QRT sin progresión.", "NSCL-9 / NSCL-12", "cat1"]
+        ]},
+      { h: "Regímenes QRT recomendados",
+        items: [
+          ["Consultar NSCL-F: cisplatino/etopósido, cisplatino/vinblastina, carbo/paclitaxel semanal, cisplatino/pemetrexed (no escamoso), carbo/pemetrexed (no escamoso).", "NSCL-F"]
+        ]}
+    ]
+  },
+  result_t4_extension: {
+    title: "T4 extensión, N0-1 (IIIA)",
+    ref: "NSCL-7",
+    blocks: [
+      { h: "Si resecable",
+        items: [
+          ["Cirugía + QT adyuvante (considerar inmunoterapia adyuvante si PD-L1+).", "NSCL-7"],
+          ["Alternativa: QRT definitiva.", "NSCL-7"]
+        ]},
+      { h: "Si irresecable",
+        items: [
+          ["QRT concurrente definitiva (cat 1) → durvalumab consolidación (cat 1).", "NSCL-7", "cat1"]
+        ]}
+    ]
+  },
+  result_effusion: {
+    title: "IVA M1a — Derrame pleural / pericárdico maligno",
+    ref: "NSCL-13",
+    blocks: [
+      { h: "Manejo local",
+        items: [
+          ["Toracocentesis/pericardiocentesis diagnóstica-terapéutica.", "NSCL-13"],
+          ["Pleurodesis química o catéter pleural permanente según persistencia.", "NSCL-13"]
+        ]},
+      { h: "Manejo sistémico",
+        items: [
+          ["Terapia sistémica como enfermedad metastásica (NSCL-18).", "NSCL-13"]
+        ]}
+    ]
+  },
+
+  // ---- Molecular targeted ----
+  result_egfr_common: {
+    title: "EGFR exón 19 deleción / exón 21 L858R",
+    ref: "NSCL-20 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Osimertinib.", "NSCL-20", "cat1"]
+        ]},
+      { h: "Primera línea — Otras opciones",
+        items: [
+          ["Erlotinib.", "NSCL-20", "cat1"],
+          ["Afatinib.", "NSCL-20", "cat1"],
+          ["Gefitinib.", "NSCL-20", "cat1"],
+          ["Dacomitinib.", "NSCL-20", "cat1"],
+          ["Erlotinib + ramucirumab.", "NSCL-20"],
+          ["Erlotinib + bevacizumab (no escamoso, sin hemoptisis reciente).", "NSCL-20"]
+        ]},
+      { h: "Mutación descubierta durante 1ª línea sistémica",
+        items: [
+          ["Completar terapia sistémica planificada (incluida mantenimiento) o interrumpir, seguido de osimertinib (preferido) u otro TKI.", "NSCL-20"]
+        ]},
+      { h: "Progresión con osimertinib",
+        items: [
+          ["Asintomática: considerar terapia local definitiva (SABR/cirugía) para lesiones limitadas + continuar osimertinib.", "NSCL-21"],
+          ["Progresión cerebral: considerar SRS y continuar osimertinib.", "NSCL-21"],
+          ["Progresión sistémica: pasar a terapia sistémica (NSCL-K 1 of 5) — platinum doublet ± pembrolizumab (precaución inmunoterapia tras TKI).", "NSCL-21"]
+        ]}
+    ]
+  },
+  result_egfr_uncommon: {
+    title: "EGFR S768I / L861Q / G719X",
+    ref: "NSCL-23 / NSCL-J",
+    blocks: [
+      { h: "Primera línea",
+        items: [
+          ["Afatinib (preferido).", "NSCL-23", "pref"],
+          ["Osimertinib.", "NSCL-23"],
+          ["Erlotinib, gefitinib o dacomitinib.", "NSCL-23"]
+        ]}
+    ]
+  },
+  result_egfr_ex20: {
+    title: "EGFR exón 20 inserción",
+    ref: "NSCL-24 / NSCL-J",
+    blocks: [
+      { h: "Primera línea",
+        items: [
+          ["Tratamiento como adenocarcinoma avanzado (platinum doublet ± bevacizumab — NSCL-K 1 of 5).", "NSCL-24"]
+        ]},
+      { h: "Subsecuente",
+        items: [
+          ["Amivantamab-vmjw.", "NSCL-24"],
+          ["Mobocertinib.", "NSCL-24"]
+        ]}
+    ]
+  },
+  result_kras: {
+    title: "KRAS G12C",
+    ref: "NSCL-25 / NSCL-J",
+    blocks: [
+      { h: "Primera línea",
+        items: [
+          ["Terapia sistémica como adenocarcinoma (NSCL-K 1 of 5).", "NSCL-25"]
+        ]},
+      { h: "Subsecuente — tras progresión a 1ª línea estándar",
+        items: [
+          ["Sotorasib.", "NSCL-25"],
+          ["Adagrasib.", "NSCL-25"]
+        ]}
+    ]
+  },
+  result_alk: {
+    title: "Reordenamiento ALK",
+    ref: "NSCL-26 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Alectinib.", "NSCL-26", "cat1"],
+          ["Brigatinib.", "NSCL-26", "cat1"],
+          ["Lorlatinib.", "NSCL-26", "cat1"]
+        ]},
+      { h: "Primera línea — Otras",
+        items: [
+          ["Ceritinib.", "NSCL-26"],
+          ["Crizotinib.", "NSCL-26"]
+        ]},
+      { h: "Progresión",
+        items: [
+          ["Ver algoritmo subsecuente NSCL-27/28 según fármaco inicial — lorlatinib, alectinib, brigatinib, ceritinib.", "NSCL-27"]
+        ]}
+    ]
+  },
+  result_ros1: {
+    title: "ROS1 reordenado",
+    ref: "NSCL-29 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Crizotinib.", "NSCL-29"],
+          ["Entrectinib.", "NSCL-29"]
+        ]},
+      { h: "Primera línea — Otras",
+        items: [
+          ["Ceritinib.", "NSCL-29"]
+        ]},
+      { h: "Subsecuente",
+        items: [
+          ["Lorlatinib o entrectinib (si previo crizotinib).", "NSCL-30"]
+        ]}
+    ]
+  },
+  result_braf: {
+    title: "BRAF V600E",
+    ref: "NSCL-31 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Dabrafenib + trametinib.", "NSCL-31", "pref"]
+        ]},
+      { h: "Otras",
+        items: [
+          ["Dabrafenib monoterapia.", "NSCL-31"],
+          ["Vemurafenib.", "NSCL-31"]
+        ]}
+    ]
+  },
+  result_ntrk: {
+    title: "Fusión NTRK 1/2/3",
+    ref: "NSCL-32 / NSCL-J",
+    blocks: [
+      { h: "Primera línea",
+        items: [
+          ["Larotrectinib.", "NSCL-32"],
+          ["Entrectinib.", "NSCL-32"]
+        ]}
+    ]
+  },
+  result_met: {
+    title: "MET exón 14 skipping",
+    ref: "NSCL-33 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Capmatinib.", "NSCL-33"],
+          ["Tepotinib.", "NSCL-33"]
+        ]},
+      { h: "Primera línea — Útil en ciertas circunstancias",
+        items: [
+          ["Crizotinib.", "NSCL-33"]
+        ]}
+    ]
+  },
+  result_ret: {
+    title: "Reordenamiento RET",
+    ref: "NSCL-34 / NSCL-J",
+    blocks: [
+      { h: "Primera línea — Preferido",
+        items: [
+          ["Selpercatinib.", "NSCL-34"],
+          ["Pralsetinib.", "NSCL-34"]
+        ]},
+      { h: "Útil en ciertas circunstancias",
+        items: [["Cabozantinib.", "NSCL-34"]] }
+    ]
+  },
+  result_her2: {
+    title: "ERBB2 (HER2) mutación",
+    ref: "NSCL-35 / NSCL-J",
+    blocks: [
+      { h: "Primera línea",
+        items: [
+          ["Tratamiento según adenocarcinoma avanzado (NSCL-K 1 of 5).", "NSCL-35"]
+        ]},
+      { h: "Subsecuente — Preferido",
+        items: [
+          ["Fam-trastuzumab deruxtecan-nxki.", "NSCL-35", "pref"]
+        ]},
+      { h: "Útil en ciertas circunstancias",
+        items: [
+          ["Ado-trastuzumab emtansina.", "NSCL-35"]
+        ]}
+    ]
+  },
+
+  // ---- PD-L1 ----
+  result_pdl1_high: {
+    title: "PD-L1 ≥ 50% · sin driver accionable",
+    ref: "NSCL-36",
+    blocks: [
+      { h: "Primera línea PS 0-2 — Preferido (monoterapia)",
+        items: [
+          ["Pembrolizumab.", "NSCL-36", "cat1"],
+          ["Atezolizumab.", "NSCL-36", "cat1"],
+          ["Cemiplimab-rwlc.", "NSCL-36", "cat1"]
+        ]},
+      { h: "Otras opciones (combinación con QT)",
+        items: [
+          ["Ver NSCL-J — regímenes combinados QT + inmunoterapia.", "NSCL-J"]
+        ]},
+      { h: "PS 3-4",
+        items: [
+          ["Mejor tratamiento de soporte — NCCN Guidelines for Palliative Care.", "NSCL-36"]
+        ]},
+      { h: "Precauciones",
+        items: [
+          ["Contraindicaciones PD-1/PD-L1: enfermedad autoinmune activa o previa documentada, uso actual de inmunosupresores.", "NSCL-36, footnote mmm"],
+          ["Drivers oncogénicos (EGFR del19/L858R, ALK) asociados a menor beneficio de PD-1/PD-L1.", "NSCL-36, footnote mmm"]
+        ]}
+    ]
+  },
+  result_pdl1_mid: {
+    title: "PD-L1 1-49% · sin driver accionable",
+    ref: "NSCL-36",
+    blocks: [
+      { h: "Primera línea PS 0-2",
+        items: [
+          ["Terapia biomarker-dirigida (NSCL-J 2 of 6) — habitualmente combinación QT + inmunoterapia.", "NSCL-36"]
+        ]},
+      { h: "Respuesta o estabilidad",
+        items: [
+          ["Mantenimiento de continuación (NSCL-J).", "NSCL-36"]
+        ]},
+      { h: "Progresión",
+        items: [
+          ["Terapia sistémica subsecuente (NSCL-K 1 of 5 o NSCL-K 4 of 5).", "NSCL-36"]
+        ]},
+      { h: "PS 3-4",
+        items: [
+          ["Mejor tratamiento de soporte.", "NSCL-36"]
+        ]}
+    ]
+  },
+  result_pdl1_low: {
+    title: "PD-L1 < 1% · sin driver accionable",
+    ref: "NSCL-37",
+    blocks: [
+      { h: "Primera línea PS 0-2",
+        items: [
+          ["Terapia sistémica según histología (adenocarcinoma → NSCL-K 1 of 5; escamoso → NSCL-K 2 of 5).", "NSCL-37"],
+          ["4-6 ciclos totales (típicamente 4 con platino).", "NSCL-37, footnote eee"]
+        ]},
+      { h: "Respuesta o enfermedad estable",
+        items: [
+          ["Terapia de mantenimiento (NSCL-K 3 of 5).", "NSCL-37"]
+        ]},
+      { h: "Progresión",
+        items: [
+          ["Terapia subsecuente (NSCL-K 4 of 5).", "NSCL-37"]
+        ]},
+      { h: "PS 3-4",
+        items: [
+          ["Mejor tratamiento de soporte (NCCN Guidelines for Palliative Care).", "NSCL-37"]
+        ]},
+      { h: "Monitorización",
+        items: [
+          ["Respuesta tras 2 ciclos, luego cada 2-4 ciclos con TC sitios conocidos/riesgo.", "NSCL-37, footnote ccc"]
+        ]}
+    ]
+  },
+
+  // ---- Follow-up ----
+  result_followup_surg: {
+    title: "Vigilancia tras cirugía ± QT (Estadio I–II)",
+    ref: "NSCL-16",
+    blocks: [
+      { h: "Esquema de seguimiento",
+        items: [
+          ["Anamnesis/exploración y TC tórax ± contraste cada 6 meses durante 2-3 años.", "NSCL-16"],
+          ["Luego anamnesis + TC tórax sin contraste a baja dosis anualmente.", "NSCL-16"]
+        ]},
+      { h: "Medidas generales",
+        items: [
+          ["Consejo y tratamiento de deshabituación tabáquica.", "NSCL-16"],
+          ["PET/TC o RM cerebral no indicadas rutinariamente.", "NSCL-16"],
+          ["Cancer Survivorship Care (NSCL-G).", "NSCL-G"]
+        ]},
+      { h: "Signos de recurrencia",
+        items: [
+          ["Completar con PET/TC y RM cerebral con contraste.", "NSCL-16"]
+        ]}
+    ]
+  },
+  result_followup_rt: {
+    title: "Vigilancia tras RT / QRT (I–II RT, III, IV oligometastásico)",
+    ref: "NSCL-16",
+    blocks: [
+      { h: "Esquema de seguimiento",
+        items: [
+          ["Anamnesis/exploración y TC tórax ± contraste cada 3-6 meses durante 3 años.", "NSCL-16"],
+          ["Luego anamnesis + TC tórax ± contraste cada 6 meses durante 2 años.", "NSCL-16"],
+          ["Luego anamnesis + TC tórax sin contraste a baja dosis anualmente.", "NSCL-16"],
+          ["Alteraciones radiológicas residuales o nuevas pueden requerir imagen más frecuente.", "NSCL-16"]
+        ]},
+      { h: "FDG PET/TC como herramienta de resolución",
+        items: [
+          ["No rutinariamente indicada, pero útil para diferenciar neoplasia de atelectasia/consolidación/fibrosis post-RT. Requiere confirmación histopatológica de recurrencia si usado tras RT (área RT puede mantenerse FDG-ávida hasta 2 años).", "NSCL-16, footnote kk"]
+        ]}
+    ]
+  },
+  result_recur_loco: {
+    title: "Recurrencia locorregional / enfermedad local sintomática",
+    ref: "NSCL-17",
+    blocks: [
+      { h: "Obstrucción endobronquial",
+        items: [
+          ["Láser/stent/cirugía, según el cuadro.", "NSCL-17"],
+          ["RT externa o braquiterapia.", "NSCL-17"],
+          ["Terapia fotodinámica.", "NSCL-17"]
+        ]},
+      { h: "Recurrencia resecable",
+        items: [
+          ["Rerresección (preferida).", "NSCL-17", "pref"],
+          ["RT externa o SABR.", "NSCL-17"]
+        ]},
+      { h: "Recurrencia ganglios mediastínicos",
+        items: [
+          ["Sin RT previa: QRT concurrente.", "NSCL-17"],
+          ["Con RT previa: terapia sistémica (NSCL-18).", "NSCL-17"]
+        ]},
+      { h: "Obstrucción SVC",
+        items: [
+          ["QRT concurrente (si no previa) ± stent SVC.", "NSCL-17"],
+          ["RT externa ± stent SVC.", "NSCL-17"]
+        ]},
+      { h: "Restadificación tras control local",
+        items: [
+          ["TC tórax con contraste + RM cerebral con contraste + PET/TC.", "NSCL-17"],
+          ["Sin enfermedad diseminada: observación o terapia sistémica (cat 2B).", "NSCL-17", "cat2b"]
+        ]}
+    ]
+  },
+  result_recur_distant: {
+    title: "Recurrencia con metástasis a distancia",
+    ref: "NSCL-17 / NSCL-18",
+    blocks: [
+      { h: "Pasos",
+        items: [
+          ["Completar testing molecular (rebiopsia si insuficiente) — NSCL-18.", "NSCL-18"],
+          ["PD-L1, EGFR, ALK, KRAS, ROS1, BRAF, NTRK, METex14, RET, ERBB2 (HER2).", "NSCL-18"],
+          ["Aplicar algoritmo de terapia sistémica según driver / PD-L1 (NSCL-J / NSCL-K).", "NSCL-18"]
+        ]},
+      { h: "Consideraciones especiales",
+        items: [
+          ["Si enfermedad oligoprogresiva: considerar terapia local definitiva para los sitios progresando + continuar tratamiento sistémico.", "NSCL-14, footnote gg"]
+        ]}
+    ]
+  },
+
+  // ---- Inoperable early ----
+  early_inoperable: {
+    title: "Estadio temprano médicamente inoperable",
+    ref: "NSCL-2 / NSCL-3",
+    blocks: [
+      { h: "Tratamiento preferido",
+        items: [
+          ["RT definitiva, preferentemente SABR (N0).", "NSCL-2 / NSCL-3", "pref"],
+          ["QRT definitiva concurrente (si N1).", "NSCL-3"]
+        ]},
+      { h: "Alternativas",
+        items: [
+          ["Terapia de ablación térmica guiada por imagen (crio, microondas, radiofrecuencia) en pacientes seleccionados no candidatos a SABR/RT definitiva.", "NSCL-D"]
+        ]}
+    ]
+  }
+};
+
+// ======================================================================
+// STATIC CONTENT
+// ======================================================================
+const staticContent = {
+  biomarkers: {
+    title: "Biomarcadores y perfil molecular (NSCL-H / NSCL-I / NSCL-18)",
+    accordions: [
+      { h: "Histologías que requieren testing molecular", body: [
+        "Adenocarcinoma, carcinoma de célula grande, NSCLC NOS.",
+        "Considerar en carcinoma escamoso (especialmente nunca/poco fumadores o pacientes jóvenes).",
+        "Componente de adenocarcinoma en biopsia escamosa debe desencadenar testing molecular (NSCL-A)."
+      ]},
+      { h: "Biomarcadores obligatorios en perfil amplio (NSCL-18)", body: [
+        "EGFR (deleción exón 19, L858R, S768I, L861Q, G719X, inserción exón 20, T790M)",
+        "ALK (reordenamiento)",
+        "KRAS (G12C)",
+        "ROS1 (reordenamiento)",
+        "BRAF (V600E)",
+        "NTRK1/2/3 (fusiones)",
+        "MET exón 14 skipping",
+        "RET (reordenamiento)",
+        "ERBB2 (HER2) mutación",
+        "PD-L1 (cat 1 en todos los adenocarcinomas y escamosos)"
+      ]},
+      { h: "Cuándo repetir biopsia (NSCL-18, footnote ll)", body: [
+        "Tejido insuficiente para panel completo: considerar rebiopsia y/o testing plasmático (ctDNA).",
+        "Si no es factible, tratar según resultados disponibles y, si desconocidos, como sin drivers accionables."
+      ]},
+      { h: "Broad molecular profiling (NSCL-18, footnote nn)", body: [
+        "Definido como test molecular que identifica todos los biomarcadores del NSCL-19 en un solo ensayo o combinación limitada.",
+        "Incluir idealmente biomarcadores emergentes (NSCL-I).",
+        "Aproximaciones por niveles basadas en baja prevalencia de co-ocurrencia son aceptables."
+      ]},
+      { h: "Biomarcadores emergentes (NSCL-I)", body: [
+        "HER2 amplificación",
+        "FGFR fusiones",
+        "Panel tumoral de mutaciones (TMB alto) — puede guiar inmunoterapia",
+        "Resistencia adquirida a TKI — monitorizar con ctDNA cuando sea posible"
+      ]},
+      { h: "Contraindicaciones PD-1/PD-L1 (NSCL-36, footnote mmm)", body: [
+        "Enfermedad autoinmune activa o previa documentada.",
+        "Uso actual de agentes inmunosupresores.",
+        "EGFR del19/L858R y ALK reordenamientos asociados a menor beneficio — priorizar TKI."
+      ]}
+    ]
+  },
+
+  principles: {
+    title: "Principios de manejo (NSCL-A a NSCL-K)",
+    accordions: [
+      { h: "NSCL-A · Principios de revisión patológica", body: [
+        "Clasificación WHO 2021.",
+        "En biopsia/citología: usar 'NSCC favor adenocarcinoma' o 'NSCC favor escamoso' cuando aplique; NSCC-NOS solo si IHC no informativa.",
+        "Preservar tejido para estudios moleculares (crítico en enfermedad avanzada).",
+        "En resección: clasificar tipo histológico y parámetros de estadificación AJCC 8ª (tamaño, invasión, márgenes, ganglios).",
+        "Documentar número de estaciones ganglionares afectadas (significado pronóstico)."
+      ]},
+      { h: "NSCL-B · Principios de terapia quirúrgica", body: [
+        "Lobectomía es resección estándar para tumores periféricos pequeños; segmentectomía/cuña aceptable en pacientes seleccionados.",
+        "Linfadenectomía mediastínica sistemática o muestreo sistemático obligatorio.",
+        "Evaluación anatómica de al menos 3 estaciones N2 además de N1.",
+        "Cirugía VATS/robótica aceptable en manos experimentadas.",
+        "Márgenes negativos objetivo (R0)."
+      ]},
+      { h: "NSCL-C · Principios de radioterapia", body: [
+        "SABR preferido para estadio I periférico inoperable (BED10 ≥ 100 Gy).",
+        "RT definitiva: 60-70 Gy a 2 Gy/fracción.",
+        "QRT concurrente estándar para III irresecable.",
+        "RT postoperatoria (PORT) no de rutina; considerar en R1/R2 o pN2 seleccionados.",
+        "RT paliativa: 30 Gy/10 fx o 20 Gy/5 fx habituales."
+      ]},
+      { h: "NSCL-D · Ablación térmica guiada por imagen", body: [
+        "Opción para pacientes no candidatos a SABR o RT definitiva.",
+        "Crioablación, microondas, radiofrecuencia.",
+        "Evaluar tamaño, localización y respuesta tumoral individualizadamente."
+      ]},
+      { h: "NSCL-E · Terapia sistémica perioperatoria", body: [
+        "Neoadyuvante: nivolumab + QT platino (cat 1 para IB-IIIA resecable).",
+        "Adyuvante: QT platino (cat 1 en II-IIIA resecado).",
+        "Durvalumab adyuvante: PD-L1 ≥1%, sin EGFR del19/L858R ni ALK, que recibieron QT adyuvante (cat x).",
+        "Osimertinib adyuvante 3 años: EGFR del19/L858R tras cirugía ± QT adyuvante (estadio IB-IIIA).",
+        "Atezolizumab o pembrolizumab adyuvante: opciones tras QT según PD-L1 y estadio."
+      ]},
+      { h: "NSCL-F · Regímenes QRT concurrente", body: [
+        "Cisplatino/etopósido.",
+        "Cisplatino/vinblastina.",
+        "Carboplatino/paclitaxel semanal.",
+        "Cisplatino/pemetrexed (no escamoso).",
+        "Carboplatino/pemetrexed (no escamoso)."
+      ]},
+      { h: "NSCL-G · Survivorship care", body: [
+        "Deshabituación tabáquica activa.",
+        "Vacunación (influenza, neumococo, COVID-19).",
+        "Screening otros cánceres según guías.",
+        "Valoración psicosocial, fatiga, neuropatía, función pulmonar.",
+        "Nutrición, actividad física."
+      ]},
+      { h: "NSCL-H · Análisis molecular y biomarcador", body: [
+        "Testing reflexo recomendado en adenocarcinoma.",
+        "NGS preferido sobre test single-gene secuenciales.",
+        "ctDNA aceptable cuando tejido insuficiente o rebiopsia no factible.",
+        "PD-L1 en TPS (Tumor Proportion Score) por IHC aprobado."
+      ]},
+      { h: "NSCL-J · Terapia molecular dirigida metastásica", body: [
+        "Driver → TKI dirigido primera línea. Ver página específica por driver.",
+        "Precaución combinar inmunoterapia con TKI EGFR (ver footnote tt).",
+        "Progresión: considerar tratamiento local definitivo (SABR/SRS/cirugía) en oligoprogresión."
+      ]},
+      { h: "NSCL-K · Terapia sistémica sin driver accionable", body: [
+        "1 of 5: Adenocarcinoma / NSCLC NOS — platino + pemetrexed ± inmunoterapia; bevacizumab añadible.",
+        "2 of 5: Escamoso — platino + taxano/gemcitabina ± inmunoterapia.",
+        "3 of 5: Mantenimiento (pemetrexed, pembrolizumab, bevacizumab).",
+        "4 of 5: Subsecuente — docetaxel ± ramucirumab, pemetrexed, nivolumab, pembrolizumab, atezolizumab.",
+        "5 of 5: Consideraciones por agente (dosis, toxicidades)."
+      ]}
+    ]
+  }
+};
+
+// ======================================================================
+// STAGING CALCULATION — AJCC 8ª edición
+// ======================================================================
+function calcStage(T, N, M) {
+  if (M === "M1c" || M === "M1b") return { stage: "IVB", group: M === "M1b" ? "IVA M1b" : "IVB" };
+  if (M === "M1a") return { stage: "IVA", group: "IVA M1a" };
+
+  // M0
+  if (N === "N0") {
+    if (T === "T1a") return { stage: "IA1" };
+    if (T === "T1b") return { stage: "IA2" };
+    if (T === "T1c") return { stage: "IA3" };
+    if (T === "T2a") return { stage: "IB" };
+    if (T === "T2b") return { stage: "IIA" };
+    if (T === "T3")  return { stage: "IIB" };
+    if (T === "T4")  return { stage: "IIIA" };
+  }
+  if (N === "N1") {
+    if (["T1a","T1b","T1c","T2a","T2b"].includes(T)) return { stage: "IIB" };
+    if (T === "T3") return { stage: "IIIA" };
+    if (T === "T4") return { stage: "IIIA" };
+  }
+  if (N === "N2") {
+    if (["T1a","T1b","T1c","T2a","T2b"].includes(T)) return { stage: "IIIA" };
+    if (T === "T3") return { stage: "IIIB" };
+    if (T === "T4") return { stage: "IIIB" };
+  }
+  if (N === "N3") {
+    if (["T1a","T1b","T1c","T2a","T2b"].includes(T)) return { stage: "IIIB" };
+    if (T === "T3" || T === "T4") return { stage: "IIIC" };
+  }
+  return { stage: "No clasificable" };
+}
+
+// ======================================================================
+// UI RENDERING
+// ======================================================================
+const screens = {
+  home:     document.querySelector('[data-screen="home"]'),
+  question: document.querySelector('[data-screen="question"]'),
+  result:   document.querySelector('[data-screen="result"]'),
+  static:   document.querySelector('[data-screen="static"]')
+};
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function updateProgress(current, total) {
+  const wrap = document.getElementById('progressWrap');
+  if (current === 0 || !total) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressStep').textContent = 'Paso ' + current + ' de ' + total;
+  document.getElementById('progressPct').textContent  = pct + '%';
+}
+
+function startFlow(flowId) {
+  state.flow = flowId;
+  state.history = [];
+  state.answers = {};
+  state.currentStep = 'start';
+  document.getElementById('topTitle').textContent = flows[flowId].title;
+  document.getElementById('backBtn').hidden = false;
+  goToStep('start');
+}
+
+function goToStep(stepId) {
+  const flow = flows[state.flow];
+  const step = flow.steps[stepId];
+  state.currentStep = stepId;
+
+  // Progress estimation
+  const stepsArr = Object.keys(flow.steps).filter(k => !k.startsWith('result'));
+  const pos = stepsArr.indexOf(stepId);
+  if (pos >= 0) updateProgress(pos + 1, stepsArr.length + 1);
+  else updateProgress(stepsArr.length + 1, stepsArr.length + 1);
+
+  if (step.type === "question") renderQuestion(step);
+  else if (step.type === "info") renderInfo(step);
+  else if (step.type === "result") renderResult(step, stepId);
+  else if (step.type === "static") renderStatic(step);
+}
+
+function renderQuestion(step) {
+  const html = `
+    <div class="question">${step.q}</div>
+    <div class="sub-question">${step.sub || ""}</div>
+    <div class="options">
+      ${step.opts.map(o => `
+        <button class="opt" data-id="${o.id}" data-next="${o.next}" onclick="selectOpt(this)">
+          <div class="opt-radio"></div>
+          <div class="opt-body">
+            <div class="opt-title">${o.title}</div>
+            ${o.desc ? `<div class="opt-desc">${o.desc}</div>` : ''}
+          </div>
+        </button>
+      `).join("")}
+    </div>
+    ${renderSummary()}
+  `;
+  document.getElementById('questionContent').innerHTML = html;
+  showScreen('question');
+  document.getElementById('bottomBar').classList.remove('hidden');
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('nextBtn').textContent = 'Continuar';
+}
+
+function renderInfo(step) {
+  const html = `
+    <div class="question">${step.title}</div>
+    <div class="sub-question">Referencia guía · <strong>${step.ref}</strong></div>
+    ${step.body.map(b => `
+      <div class="rec-block">
+        <h3>${b.h}</h3>
+        <ul>
+          ${b.items.map(it => `<li><span class="bullet">▸</span><span>${it}</span></li>`).join("")}
+        </ul>
+      </div>
+    `).join("")}
+  `;
+  document.getElementById('questionContent').innerHTML = html;
+  showScreen('question');
+  document.getElementById('bottomBar').classList.remove('hidden');
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('nextBtn').textContent = step.primary.label;
+  document.getElementById('nextBtn').onclick = () => {
+    state.history.push(state.currentStep);
+    goToStep(step.primary.next);
+  };
+}
+
+function renderResult(step, stepId) {
+  let rec = recommendations[stepId];
+  let dynamicStage = null;
+
+  // Staging special handling
+  if (stepId === "result_stage") {
+    const T = state.answers.start;
+    const N = state.answers.stage_n;
+    const M = state.answers.stage_m;
+    const s = calcStage(T, N, M);
+    dynamicStage = `Estadio ${s.stage}`;
+    rec = {
+      title: "Estadificación calculada",
+      ref: "ST-1 · AJCC 8ª ed.",
+      blocks: [
+        { h: "Resultado TNM", items: [
+          [`T: ${T}`, "ST-1"],
+          [`N: ${N}`, "ST-1"],
+          [`M: ${M}`, "ST-1"],
+          [`Estadio global: ${s.stage}`, "ST-1"]
+        ]},
+        { h: "Ruta clínica recomendada", items: getStageRoute(s.stage) }
+      ]
+    };
+  }
+
+  if (!rec) {
+    rec = { title: step.stage || "Resultado", ref: step.ref, blocks: [{ h: "Referencia", items: [["Ver guía NCCN — " + step.ref, step.ref]] }] };
+  }
+
+  const html = `
+    <div class="result-hero">
+      <div class="eyebrow">Recomendación clínica</div>
+      <h2>${dynamicStage || rec.title}</h2>
+      <div class="meta">NCCN NSCLC v3.2023 · <strong>${rec.ref}</strong></div>
+    </div>
+    ${rec.blocks.map(b => `
+      <div class="rec-block">
+        <h3>${b.h}</h3>
+        <ul>
+          ${b.items.map(it => {
+            const text = it[0];
+            const src  = it[1];
+            const tag  = it[2];
+            let tagHtml = '';
+            if (tag === 'cat1')  tagHtml = '<em class="cat1">Categoría 1</em>';
+            else if (tag === 'cat2b') tagHtml = '<em class="cat2b">Categoría 2B</em>';
+            else if (tag === 'pref')  tagHtml = '<em class="pref">Preferido</em>';
+            return `<li><span class="bullet">▸</span><span>${text} ${tagHtml}<br><span class="ref-pill"><svg viewBox="0 0 10 10"><path d="M3 3h4v4H3z M2 2l6 6"/></svg> ${src}</span></span></li>`;
+          }).join("")}
+        </ul>
+      </div>
+    `).join("")}
+    ${renderSummary()}
+
+    <div class="info-box">
+      <div class="info-icon"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8"/><path d="M9 5v5M9 13h.01"/></svg></div>
+      <div>Recordatorio: todas las recomendaciones son <strong>Categoría 2A</strong> salvo indicación contraria. Se recomienda encarecidamente participación en ensayos clínicos.</div>
+    </div>
+
+    <div class="reset-link">
+      <button onclick="resetAll()">Empezar nuevo caso</button>
+    </div>
+  `;
+
+  document.getElementById('resultContent').innerHTML = html;
+  showScreen('result');
+  document.getElementById('bottomBar').classList.remove('hidden');
+  document.getElementById('nextBtn').textContent = 'Inicio';
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('nextBtn').onclick = () => resetAll();
+  updateProgress(0, 0);
+}
+
+function renderStatic(step) {
+  const content = staticContent[step.content];
+  const html = `
+    <div class="hero">
+      <div class="hero-eyebrow">${step.ref}</div>
+      <h1 class="hero-title">${content.title}</h1>
+    </div>
+    ${content.accordions.map((acc, i) => `
+      <div class="accordion" id="acc-${i}">
+        <button class="acc-head" onclick="toggleAcc(${i})">
+          <span>${acc.h}</span>
+          <svg class="arrow" viewBox="0 0 12 12"><path d="M2 4 L6 8 L10 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="acc-body">
+          <div>
+            <ul>${acc.body.map(t => `<li>${t}</li>`).join("")}</ul>
+          </div>
+        </div>
+      </div>
+    `).join("")}
+  `;
+  document.getElementById('staticContent').innerHTML = html;
+  showScreen('static');
+  document.getElementById('bottomBar').classList.remove('hidden');
+  document.getElementById('nextBtn').textContent = 'Inicio';
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('nextBtn').onclick = () => resetAll();
+  updateProgress(0, 0);
+}
+
+function toggleAcc(i) {
+  document.getElementById('acc-' + i).classList.toggle('open');
+}
+
+function renderSummary() {
+  const keys = Object.keys(state.answers);
+  if (keys.length === 0) return '';
+  const flow = flows[state.flow];
+  const rows = keys.map(k => {
+    const step = flow.steps[k];
+    if (!step || !step.opts) return '';
+    const selected = step.opts.find(o => o.id === state.answers[k]);
+    if (!selected) return '';
+    return `<div class="summary-row"><span class="k">${step.q.split("?")[0].slice(0,40)}</span><span class="v">${selected.title}</span></div>`;
+  }).filter(Boolean).join("");
+  if (!rows) return '';
+  return `<div class="summary"><h4>Decisiones previas</h4>${rows}</div>`;
+}
+
+function getStageRoute(stage) {
+  const map = {
+    "IA1": [["Estadio IA1 periférico: ruta NSCL-2", "NSCL-2"]],
+    "IA2": [["Estadio IA2 periférico: ruta NSCL-2", "NSCL-2"]],
+    "IA3": [["Estadio IA3 periférico: ruta NSCL-2", "NSCL-2"]],
+    "IB":  [["Estadio IB: ruta NSCL-3 / tratamiento quirúrgico + adyuvancia NSCL-4", "NSCL-3"]],
+    "IIA": [["Estadio IIA: ruta NSCL-3 / adyuvancia NSCL-4", "NSCL-3"]],
+    "IIB": [["Estadio IIB: ruta NSCL-3 o NSCL-5 (si T3 invasión)", "NSCL-3 / NSCL-5"]],
+    "IIIA":[["Estadio IIIA: ruta NSCL-3 (T3,N1), NSCL-5 (T4 extensión) o NSCL-8 (T1-2,N2)", "NSCL-3 / NSCL-5 / NSCL-8"]],
+    "IIIB":[["Estadio IIIB: ruta NSCL-8 (T3,N2), NSCL-12 (T1-2,N3) o NSCL-13 (T4,N2)", "NSCL-8 / NSCL-12 / NSCL-13"]],
+    "IIIC":[["Estadio IIIC: ruta NSCL-12 (T3,N3) o NSCL-13 (T4,N3)", "NSCL-12 / NSCL-13"]],
+    "IVA": [["Estadio IVA M1a: ruta NSCL-13", "NSCL-13"],
+            ["Estadio IVA M1b (metástasis única): ruta NSCL-14", "NSCL-14"]],
+    "IVB": [["Estadio IVB: terapia sistémica según biomarcadores — NSCL-18", "NSCL-18"]]
+  };
+  return map[stage] || [["Consultar guía NSCL-1", "NSCL-1"]];
+}
+
+// ======================================================================
+// INTERACTIONS
+// ======================================================================
+function selectOpt(el) {
+  const parent = el.parentElement;
+  parent.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  const nextStep = el.dataset.next;
+  const optId = el.dataset.id;
+  state.answers[state.currentStep] = optId;
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('nextBtn').onclick = () => {
+    state.history.push(state.currentStep);
+    goToStep(nextStep);
+  };
+}
+
+function nextStep() {
+  // overridden in context
+}
+
+function goBack() {
+  if (state.history.length === 0) {
+    resetAll();
+    return;
+  }
+  const prev = state.history.pop();
+  // Remove last answer
+  delete state.answers[prev];
+  state.currentStep = prev;
+  goToStep(prev);
+}
+
+function resetAll() {
+  state.flow = null;
+  state.history = [];
+  state.answers = {};
+  state.currentStep = null;
+  document.getElementById('topTitle').textContent = 'NSCLC Navigator';
+  document.getElementById('backBtn').hidden = true;
+  document.getElementById('bottomBar').classList.add('hidden');
+  updateProgress(0, 0);
+  showScreen('home');
+}
+
+// Expose functions
+window.startFlow = startFlow;
+window.selectOpt = selectOpt;
+window.goBack = goBack;
+window.nextStep = nextStep;
+window.resetAll = resetAll;
+window.toggleAcc = toggleAcc;
+
+// Initial state
+updateProgress(0, 0);
+</script>
+</body>
+</html>
